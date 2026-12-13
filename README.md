@@ -7,7 +7,6 @@ CircuitLab is a browser-only electronics workbench published on GitHub Pages. It
 - Responsive workspace dashboard and local project management
 - Component reference catalogue and learning section
 - Visual canvas with recognizable component bodies (resistor, capacitor, source, LED, switches, microcontroller boards, sensors, displays, and actuators), pin labels, and orthogonal pin-to-pin wiring\n- Movable components and editable properties
-- Pin-level wire creation by selecting source and destination pins
 - Component properties, switch state, undo/redo, and autosave to IndexedDB with localStorage fallback
 - Portable `.circuitlab` project import/export
 - Firmware editor with Arduino Uno, ESP32, and Raspberry Pi Pico starter templates\n- `.ino` export and optional Web Serial monitor/send controls in supported Chromium browsers over HTTPS
