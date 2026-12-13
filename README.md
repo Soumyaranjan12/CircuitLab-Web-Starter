@@ -5,7 +5,7 @@ CircuitLab is a browser-only electronics workbench published on GitHub Pages. It
 ## Current capabilities
 
 - Responsive workspace dashboard with project-specific circuit snapshots, open/delete actions, and local project management
-- Dedicated full-screen circuit sandbox with a searchable 81-part component library across 17 categories
+- Dedicated full-screen circuit sandbox with a searchable 113-part component library across 18 categories
 - HTML drag-and-drop placement, touch-friendly add controls, movable symbols, drag-to-connect pins, click-to-connect fallback, wire selection and deletion
 - Guided electronics learning library with 15 lessons, worked examples, quick checks, progress tracking, and practical build exercises
 - Component reference catalogue and learning section
