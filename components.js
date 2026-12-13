@@ -79,8 +79,7 @@ const rows=[
 ["Wi-Fi ESP8266","Boards","board","3V3","GND","TX","RX","EN","GPIO0","GPIO2","", "ESP8266 Wi-Fi module; observe 3.3 V supply and logic."],
 ["Raspberry Pi Pico W","Boards","board","3V3","GND","GP0","GP1","GP2","GP3","GP4","GP5","", "RP2040 board with wireless connectivity."],
 ["Fuse Holder","Protection","fuse","IN","OUT","", "Mechanical fuse holder for replaceable overcurrent protection."],
-["Heat Sink","Thermal","thermal","", "Passive heat spreader for power semiconductors and regulators."]
-
+["Heat Sink","Thermal","thermal","", "Passive heat spreader for power semiconductors and regulators."],
 ["7805 Linear Regulator","Power Management","regulator","IN","GND","OUT","5 V fixed linear regulator. Check input-output headroom and thermal dissipation."],
 ["AMS1117 3.3V Regulator","Power Management","regulator","IN","GND","OUT","Low-dropout 3.3 V regulator module. Observe dropout and thermal limits."],
 ["Buck Converter Module","Power Management","powerModule","IN+","IN−","OUT+","OUT−","Switching step-down converter for efficient lower-voltage rails."],
