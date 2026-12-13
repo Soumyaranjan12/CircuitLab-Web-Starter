@@ -31,7 +31,7 @@ export function simulateDC({components=[],wires=[]}={}) {
   const pins=[];
   for(const c of components){
     const type=String(c.type||"").toLowerCase();
-    const count=type==="ground"?1:2;
+    const count=Array.isArray(c.pins)&&c.pins.length?c.pins.length:(type==="ground"?1:2);
     for(let i=0;i<count;i++)pins.push(pinKey(c.id,String(i)));
   }
   const uf=new UnionFind(pins);
@@ -58,7 +58,7 @@ export function simulateDC({components=[],wires=[]}={}) {
       const r=Number(c.value??220);if(!Number.isFinite(r)||r<=0)throw new CircuitError("Resistor values must be greater than zero ohms.");
       stampConductance(a,b,1/r);branches.push({componentId:c.id,type,current:0,voltage:0,resistance:r});
     } else if(type==="switch"){
-      if(c.closed)stampConductance(a,b,1e6);else branches.push({componentId:c.id,type,current:0,voltage:0,open:true});
+      if(c.closed)stampConductance(a,b,1e6);branches.push({componentId:c.id,type,current:0,voltage:0,open:!c.closed});
     } else if(type==="source"){
       const v=Number(c.value??5);if(!Number.isFinite(v))throw new CircuitError("Voltage source must have a numeric voltage.");
       const k=roots.length+voltageSources.findIndex(s=>s.id===c.id),i=index.get(a),j=index.get(b);
@@ -72,7 +72,7 @@ export function simulateDC({components=[],wires=[]}={}) {
   roots.forEach((r,i)=>voltages[r]=x[i]);
   const voltageOf=(root)=>root===ground?0:(voltages[root]??0);
   const pinVoltages={};
-  components.forEach(c=>{const count=String(c.type).toLowerCase()==="ground"?1:2;for(let p=0;p<count;p++)pinVoltages[pinKey(c.id,String(p))]=voltageOf(node(c,p));});
+  components.forEach(c=>{const count=Array.isArray(c.pins)&&c.pins.length?c.pins.length:(String(c.type).toLowerCase()==="ground"?1:2);for(let p=0;p<count;p++)pinVoltages[pinKey(c.id,String(p))]=voltageOf(node(c,p));});
   branches.forEach(br=>{
     const c=byId.get(br.componentId),va=pinVoltages[pinKey(c.id,"0")]||0,vb=pinVoltages[pinKey(c.id,"1")]||0;
     br.voltage=va-vb;
