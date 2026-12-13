@@ -22,9 +22,12 @@ function load(){try{const current=JSON.parse(localStorage.getItem(key));const le
 let state=load(),selected=null,pending=null,drag=null,history=[],future=[],results=null;
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function note(s){const t=$("#toast");if(t){t.textContent=s;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2400);}}
-function save(){try{localStorage.setItem(key,JSON.stringify(state));const a=$("#clAutosave");if(a)a.textContent="● Saved locally";}catch(e){const a=$("#clAutosave");if(a)a.textContent="Storage unavailable";}}
+function openWorkspaceDB(){return new Promise((resolve,reject)=>{if(!("indexedDB" in window))return reject(Error("IndexedDB unavailable"));const req=indexedDB.open("CircuitLabDB",1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains("workspace"))req.result.createObjectStore("workspace");};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
+function saveDB(snapshot){openWorkspaceDB().then(db=>{const tx=db.transaction("workspace","readwrite");tx.objectStore("workspace").put({state:snapshot,savedAt:Date.now()},"current");tx.oncomplete=()=>db.close();tx.onerror=()=>db.close();}).catch(()=>{});}
+function save(){try{const stamp=Date.now();localStorage.setItem(key,JSON.stringify(state));localStorage.setItem(key+".savedAt",String(stamp));saveDB(clone(state));const a=$("#clAutosave");if(a)a.textContent="● Saved locally";}catch(e){const a=$("#clAutosave");if(a)a.textContent="Storage unavailable";}}
+async function hydrateWorkspace(){try{const db=await openWorkspaceDB(),record=await new Promise((resolve,reject)=>{const req=db.transaction("workspace","readonly").objectStore("workspace").get("current");req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});db.close();const localStamp=Number(localStorage.getItem(key+".savedAt")||0);if(record?.state&&record.savedAt>localStamp){state=record.state;localStorage.setItem(key,JSON.stringify(state));localStorage.setItem(key+".savedAt",String(record.savedAt));}}catch(e){}render();}
 function mark(){history.push(clone(state));if(history.length>80)history.shift();future=[];}
-function undo(){if(!history.length)return;future.push(clone(state));state=history.pop();selected=null;results=null;save();render();}
+function undo(){if(!history.length)return;future.push(clone(state));state=history.pop();selected=null;results=null;render();hydrateWorkspace();}
 function redo(){if(!future.length)return;history.push(clone(state));state=future.pop();selected=null;results=null;save();render();}
 function add(name){mark();const d=def(name),n={id:crypto.randomUUID(),name:name,type:d.type,pins:d.pins.slice(),value:d.value,x:25+Math.random()*35,y:18+Math.random()*55,closed:false};state.nodes.push(n);selected=n.id;results=null;save();render();note(name+" added.");}
 function pinOffset(n,i){const count=def(n.name).pins.length;if(count===1)return{x:75,y:90};if(count===2)return{x:i===0?0:150,y:45};const side=i%2===0?0:150,row=Math.floor(i/2);return{x:side,y:17+row*22};}
@@ -78,6 +81,57 @@ $("#palette").innerHTML=catalog.map(d=>'<button class="part" data-part="'+esc(d.
 $("#palette").onclick=null;$("#palette").addEventListener("click",e=>{const b=e.target.closest("[data-part]");if(b)add(b.dataset.part);});
 $("#clSimulate").onclick=simulate;$("#clExport").onclick=exportProject;$("#clImport").onclick=()=>$("#clFile").click();$("#clFile").onchange=async e=>{try{if(e.target.files[0]){await importProject(e.target.files[0]);note("Project imported.");}}catch(err){note("Import failed: "+err.message);}e.target.value="";};
 $("#clUndo").onclick=undo;$("#clRedo").onclick=redo;$("#clearBoard").onclick=()=>{if(!state.nodes.length)return;mark();state=initial();selected=null;results=null;save();render();note("Canvas cleared.");};
-$("#codeEditor").value=state.code||$("#codeEditor").value;$("#codeEditor").addEventListener("input",()=>{state.code=$("#codeEditor").value;save();});
+
+// Firmware templates and optional browser-native serial connectivity.
+const firmwareTemplates={
+ uno:`// CircuitLab · Arduino Uno
+const int LED_PIN = 13;
+void setup() {
+  pinMode(LED_PIN, OUTPUT);
+  Serial.begin(9600);
+}
+void loop() {
+  digitalWrite(LED_PIN, HIGH);
+  Serial.println("LED ON");
+  delay(500);
+  digitalWrite(LED_PIN, LOW);
+  Serial.println("LED OFF");
+  delay(500);
+}`,
+ esp32:`// CircuitLab · ESP32 DevKit
+const int LED_PIN = 2;
+void setup() {
+  pinMode(LED_PIN, OUTPUT);
+  Serial.begin(115200);
+}
+void loop() {
+  digitalWrite(LED_PIN, !digitalRead(LED_PIN));
+  Serial.println("ESP32 heartbeat");
+  delay(500);
+}`,
+ pico:`// CircuitLab · Raspberry Pi Pico (Arduino core)
+const int LED_PIN = LED_BUILTIN;
+void setup() {
+  pinMode(LED_PIN, OUTPUT);
+  Serial.begin(115200);
+}
+void loop() {
+  digitalWrite(LED_PIN, HIGH);
+  Serial.println("Pico heartbeat");
+  delay(500);
+  digitalWrite(LED_PIN, LOW);
+  delay(500);
+}`
+};
+let serialPort=null,serialReader=null,serialReadTask=null;
+function serialLog(value){const out=$("#clSerialOutput");if(!out)return;out.textContent=(out.textContent+value).slice(-40000);out.scrollTop=out.scrollHeight;}
+function serialUi(connected){$("#clSerialConnect").disabled=connected;$("#clSerialDisconnect").disabled=!connected;$("#clSerialInput").disabled=!connected;$("#clSerialSend").disabled=!connected;$("#clSerialStatus").textContent=connected?"Connected · "+$("#clBaud").value+" baud":"Not connected";}
+async function readSerial(){const decoder=new TextDecoder();try{while(serialPort?.readable&&serialReader){const {value,done}=await serialReader.read();if(done)break;if(value)serialLog(decoder.decode(value,{stream:true}));}}catch(e){if(serialPort)serialLog("\\n[Serial read error] "+e.message+"\\n");}finally{try{serialReader?.releaseLock();}catch(e){}serialReader=null;}}
+async function connectSerial(){if(!("serial" in navigator)){note("Web Serial is unavailable. Use a Chromium browser over HTTPS.");return;}try{serialPort=await navigator.serial.requestPort();await serialPort.open({baudRate:Number($("#clBaud").value)});serialReader=serialPort.readable.getReader();serialUi(true);$("#clSerialOutput").textContent="Connected. Waiting for serial data…\\n";serialReadTask=readSerial();await serialReadTask;}catch(e){note("Serial connection failed: "+e.message);if(serialPort){try{await serialPort.close();}catch(_){}}serialPort=null;serialUi(false);}}
+async function disconnectSerial(){if(!serialPort)return;const port=serialPort;try{await serialReader?.cancel();if(serialReadTask)await serialReadTask;await port.close();}catch(e){note("Serial disconnect: "+e.message);}serialPort=null;serialReader=null;serialReadTask=null;serialUi(false);serialLog("\\n[Disconnected]\\n");}
+async function sendSerial(){if(!serialPort?.writable)return;const input=$("#clSerialInput"),writer=serialPort.writable.getWriter();try{await writer.write(new TextEncoder().encode(input.value+"\\n"));serialLog("\\n> "+input.value+"\\n");input.value="";}catch(e){note("Serial write failed: "+e.message);}finally{writer.releaseLock();}}
+$("#clTemplate").onclick=()=>{const target=$("#clBoardTarget").value;if($("#codeEditor").value.trim()&&!confirm("Replace the current sketch with the "+$("#clBoardTarget").selectedOptions[0].text+" starter template?"))return;$("#codeEditor").value=firmwareTemplates[target];state.code=$("#codeEditor").value;save();note("Starter template loaded.");};
+$("#clSerialConnect").onclick=connectSerial;$("#clSerialDisconnect").onclick=disconnectSerial;$("#clSerialSend").onclick=sendSerial;$("#clSerialInput").onkeydown=e=>{if(e.key==="Enter")sendSerial();};$("#clSerialClear").onclick=()=>{$("#clSerialOutput").textContent="";};
+\n$("#codeEditor").value=state.code||$("#codeEditor").value;$("#codeEditor").addEventListener("input",()=>{state.code=$("#codeEditor").value;save();});
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();e.shiftKey?redo():undo();}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="y"){e.preventDefault();redo();}});
 save();render();
