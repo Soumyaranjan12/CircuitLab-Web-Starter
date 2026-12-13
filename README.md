@@ -5,6 +5,9 @@ CircuitLab is a browser-only electronics workbench published on GitHub Pages. It
 ## Current capabilities
 
 - Responsive workspace dashboard with project-specific circuit snapshots, open/delete actions, and local project management
+- Dedicated full-screen circuit sandbox with a searchable 81-part component library across 17 categories
+- HTML drag-and-drop placement, touch-friendly add controls, movable symbols, drag-to-connect pins, click-to-connect fallback, wire selection and deletion
+- Guided electronics learning library with 15 lessons, worked examples, quick checks, progress tracking, and practical build exercises
 - Component reference catalogue and learning section
 - Visual canvas and component library with recognizable component artwork (resistor, capacitor, source, LED, switches, microcontroller boards, sensors, displays, and actuators), pin labels, and orthogonal pin-to-pin wiring
 - Movable components and editable properties
@@ -30,6 +33,8 @@ npm run dev
 GitHub Actions downloads the source archive, runs tests, builds the static Vite site, and deploys `dist` to GitHub Pages.
 
 Published URL: https://soumyaranjan12.github.io/CircuitLab-Web-Starter/
+
+Full-screen sandbox: https://soumyaranjan12.github.io/CircuitLab-Web-Starter/sandbox.html
 
 ## Engineering scope
 
