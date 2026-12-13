@@ -43,5 +43,5 @@ const palette=['Arduino Uno','ESP32 DevKit','LED','Resistor','Push button','Pote
 $('#palette').onclick=e=>{const b=e.target.closest('[data-part]');if(!b)return;$('#boardHint').style.display='none';const el=document.createElement('div');el.className='placed';el.style.left=(25+Math.random()*55)+'%';el.style.top=(15+Math.random()*65)+'%';el.innerHTML='<b>'+b.dataset.part+'</b><span>Component</span>';$('#board').append(el);toast(b.dataset.part+' added')};
 $('#clearBoard').onclick=()=>{$$('.placed').forEach(x=>x.remove());$('#boardHint').style.display='grid'};
 $('#downloadCode').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('#codeEditor').value],{type:'text/plain'}));a.download='circuitlab-sketch.ino';a.click();URL.revokeObjectURL(a.href)};
-renderProjects();
+renderProjects();window.addEventListener('circuitlab:projects-updated',renderProjects);
 </script><script type="module" src="./app.js"></script></body></html>
