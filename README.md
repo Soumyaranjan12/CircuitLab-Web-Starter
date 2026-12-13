@@ -6,14 +6,14 @@ CircuitLab is a browser-only electronics workbench published on GitHub Pages. It
 
 - Responsive workspace dashboard and local project management
 - Component reference catalogue and learning section
-- Visual canvas with movable components
+- Visual canvas with recognizable component bodies (resistor, capacitor, source, LED, switches, microcontroller boards, sensors, displays, and actuators), pin labels, and orthogonal pin-to-pin wiring\n- Movable components and editable properties
 - Pin-level wire creation by selecting source and destination pins
-- Component properties, switch state, undo/redo, and autosave
+- Component properties, switch state, undo/redo, and autosave to IndexedDB with localStorage fallback
 - Portable `.circuitlab` project import/export
-- Arduino-style firmware editor and `.ino` download
+- Firmware editor with Arduino Uno, ESP32, and Raspberry Pi Pico starter templates\n- `.ino` export and optional Web Serial monitor/send controls in supported Chromium browsers over HTTPS
 - DC operating-point solver using modified nodal analysis (MNA)
 - Resistor, DC source, switch, capacitor (DC open-circuit model), and ground support in the solver
-- Automated solver tests run before deployment
+- Automated solver regression tests (including floating circuits and unsupported reference parts) run before deployment
 
 ## Run locally
 
@@ -31,4 +31,4 @@ Published URL: https://soumyaranjan12.github.io/CircuitLab-Web-Starter/
 
 ## Engineering scope
 
-The simulator is a DC operating-point engine, not a full SPICE transient/AC engine. Board references, sensors, displays, LEDs and actuators are currently catalogue/editor objects and are not yet electrically modeled. Firmware compilation, board flashing, live serial monitor, oscilloscope, PCB layout, and browser hardware APIs remain planned work. Browser hardware access depends on browser/device support and explicit user permission.
+The simulator is a DC operating-point engine, not a full SPICE transient/AC engine. Board references, sensors, displays, LEDs and actuators are visual/reference objects and are not yet electrically modeled by the DC solver. The Web Serial panel can exchange serial data with a connected board where the browser and device support it, but it does not compile firmware, upload sketches, or flash boards. Full SPICE transient/AC/nonlinear simulation, firmware compilation and flashing, oscilloscope, PCB layout, and complete device-specific pin/electrical models are still outstanding. Browser hardware access requires a supported browser, HTTPS, a compatible device, and explicit user permission.
