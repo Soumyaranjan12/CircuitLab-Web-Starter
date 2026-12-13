@@ -5,7 +5,7 @@ A browser-only electronics workbench. No accounts, authentication, backend or ho
 ## Features in this first build
 - Responsive dark workspace dashboard
 - Local project creation and deletion
-- Visual component placement sandbox
+- Draggable visual circuit canvas with component properties\n- Wire-mode connections between placed components\n- Portable `.circuitlab` JSON project export and import\n- Local autosave of circuit layout and editor contents
 - Starter C++/Arduino sketch editor with `.ino` export
 - Searchable component reference catalogue
 - Learning path starter content
