@@ -6,11 +6,14 @@ CircuitLab is a browser-only electronics workbench published on GitHub Pages. It
 
 - Responsive workspace dashboard with project-specific circuit snapshots, open/delete actions, and local project management
 - Component reference catalogue and learning section
-- Visual canvas and component library with recognizable component artwork (resistor, capacitor, source, LED, switches, microcontroller boards, sensors, displays, and actuators), pin labels, and orthogonal pin-to-pin wiring\n- Movable components and editable properties
+- Visual canvas and component library with recognizable component artwork (resistor, capacitor, source, LED, switches, microcontroller boards, sensors, displays, and actuators), pin labels, and orthogonal pin-to-pin wiring
+- Movable components and editable properties
 - Component properties, switch state, undo/redo, and autosave to IndexedDB with localStorage fallback
 - Portable `.circuitlab` project import/export
-- Firmware editor with Arduino Uno, ESP32, and Raspberry Pi Pico starter templates\n- `.ino` export and optional Web Serial monitor/send controls in supported Chromium browsers over HTTPS
-- DC operating-point solver using modified nodal analysis (MNA)\n- Bounded RC transient analysis using backward Euler, with capacitor-voltage plotting
+- Firmware editor with Arduino Uno, ESP32, and Raspberry Pi Pico starter templates
+- `.ino` export and optional Web Serial monitor/send controls in supported Chromium browsers over HTTPS
+- DC operating-point solver using modified nodal analysis (MNA)
+- Bounded RC transient analysis using backward Euler, with capacitor-voltage plotting
 - Resistor, DC source, switch, capacitor (DC open-circuit model), and ground support in the solver
 - Automated solver regression tests (including floating circuits and unsupported reference parts) run before deployment
 
