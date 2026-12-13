@@ -33,7 +33,7 @@ function download(data,name,type){const a=document.createElement('a'),url=URL.cr
 $('#clExport').onclick=()=>{persist();download(JSON.stringify({format:'circuitlab-project',version:1,exportedAt:new Date().toISOString(),project:{nodes:state.nodes,wires:state.wires,code:$('#codeEditor')?.value||''}},null,2),'circuitlab-project.circuitlab','application/json')};
 $('#clImport').onclick=()=>$('#clFile').click();$('#clFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text()),p=d.project||d;if(!Array.isArray(p.nodes)||!Array.isArray(p.wires))throw Error('Invalid project file');state={nodes:p.nodes,wires:p.wires,code:p.code||''};if($('#codeEditor'))$('#codeEditor').value=state.code;selected=null;persist();render();say('Project imported')}catch(err){say('Import failed: '+err.message)}e.target.value=''};
 $('#clearBoard').addEventListener('click',()=>{state.nodes=[];state.wires=[];selected=null;persist();render()});
-$('#palette').addEventListener('click',e=>{const b=e.target.closest('[data-part]');if(b)add(b.dataset.part)});
+$('#palette').onclick=null;$('#palette').addEventListener('click',e=>{const b=e.target.closest('[data-part]');if(b)add(b.dataset.part)});
 $('#codeEditor').addEventListener('input',()=>{state.code=$('#codeEditor').value;persist()});
 render();
 })();
