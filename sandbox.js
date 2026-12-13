@@ -15,7 +15,8 @@ function dims(){return {w:board.clientWidth,h:board.clientHeight};}
 function nodeSize(){return {w:210,h:118};}
 function pinPos(n,i){const count=n.pins?.length||0,{w}=nodeSize();if(count===1&&n.type==="ground")return{x:105,y:0};if(count<=2)return{x:i===0?0:w,y:49};const left=Math.min(9,Math.ceil(count/2)),right=Math.min(9,count-left);if(i<left)return{x:0,y:17+i*(78/Math.max(1,left-1))};if(i<left+right)return{x:w,y:17+(i-left)*(78/Math.max(1,right-1))};return{x:28+(i-left-right)*24,y:112};}
 function symbol(n){const t=n.type;let b="";
-if(t==="resistor")b='<path d="M0 40H35L45 23 60 57 75 23 90 57 105 23 120 57 135 23 150 40H210" stroke="#e9edf5" stroke-width="3" fill="none"/>';
+if(t==="potentiometer")b='<path d="M0 48H35L45 31 60 65 75 31 90 65 105 31 120 65 135 31 150 48H210" stroke="#e9edf5" stroke-width="3" fill="none"/><path d="M105 0V24L98 16M105 24L112 16" stroke="#fa526b" stroke-width="3" fill="none"/>';
+else if(t==="resistor")b='<path d="M0 40H35L45 23 60 57 75 23 90 57 105 23 120 57 135 23 150 40H210" stroke="#e9edf5" stroke-width="3" fill="none"/>';
 else if(t==="capacitor")b='<path d="M0 40H92M118 40H210M92 13V67M118 13V67" stroke="#e9edf5" stroke-width="3" fill="none"/>';
 else if(t==="source")b='<path d="M0 40H78M132 40H210" stroke="#e9edf5" stroke-width="3"/><circle cx="105" cy="40" r="27" fill="#1a2534" stroke="#fa526b" stroke-width="3"/><path d="M105 24V38M98 31H112M97 52H113" stroke="#e9edf5" stroke-width="2.5"/>';
 else if(t==="ground")b='<path d="M105 0V35M78 35H132M87 46H123M96 57H114" stroke="#e9edf5" stroke-width="3" fill="none"/>';
