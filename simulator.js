@@ -82,3 +82,51 @@ export function simulateDC({components=[],wires=[]}={}){
   });
   return {nodes:pinVoltages,branches,ground:grounds[0].id,message:"DC operating point solved."};
 }
+
+/**
+ * Backward-Euler transient analysis for linear R-C networks with ideal DC sources.
+ * This is intentionally a bounded educational transient solver, not a SPICE replacement.
+ */
+export function simulateTransient({components=[],wires=[],timeStep=0.001,duration=1}={}){
+ if(!Array.isArray(components)||!Array.isArray(wires))throw new CircuitError("Invalid circuit document.");
+ const dt=Number(timeStep),total=Number(duration);
+ if(!Number.isFinite(dt)||dt<=0||!Number.isFinite(total)||total<=0)throw new CircuitError("Transient time step and duration must be positive.");
+ const steps=Math.ceil(total/dt);if(steps>5000)throw new CircuitError("Transient analysis is limited to 5,000 steps. Increase the time step or shorten the duration.","STEP_LIMIT");
+ const byId=new Map(components.map(c=>[c.id,c]));
+ if(byId.size!==components.length||components.some(c=>!c.id))throw new CircuitError("Component IDs must be unique.");
+ const pinCount=c=>Array.isArray(c.pins)&&c.pins.length?c.pins.length:(String(c.type).toLowerCase()==="ground"?1:2);
+ const allPins=components.flatMap(c=>Array.from({length:pinCount(c)},(_,i)=>pinKey(c.id,String(i))));
+ const uf=new UnionFind(allPins),connected=new Set();
+ for(const w of wires){const a=pinKey(w.from?.componentId,String(w.from?.pin)),b=pinKey(w.to?.componentId,String(w.to?.pin));if(!uf.parent.has(a)||!uf.parent.has(b))throw new CircuitError("A wire references a missing component pin.","DANGLING_WIRE");uf.join(a,b);connected.add(a);connected.add(b);}
+ const supported=new Set(["resistor","source","switch","capacitor","ground"]);
+ const active=components.filter(c=>{const type=String(c.type).toLowerCase();if(type==="ground")return true;const wired=Array.from({length:pinCount(c)},(_,i)=>connected.has(pinKey(c.id,String(i)))).some(Boolean);if(!wired)return false;if(!supported.has(type))throw new CircuitError("No transient electrical model is available for "+c.name+".","UNSUPPORTED_COMPONENT");return true;});
+ for(const c of active){const type=String(c.type).toLowerCase();if(type!=="ground")for(let p=0;p<Math.min(2,pinCount(c));p++)if(!connected.has(pinKey(c.id,String(p))))throw new CircuitError(c.name+" has an unconnected pin "+p+".","UNCONNECTED_PIN");}
+ const grounds=active.filter(c=>String(c.type).toLowerCase()==="ground");if(!grounds.length)throw new CircuitError("Add a ground symbol and connect it to the circuit before transient analysis.","NO_GROUND");
+ const ground=uf.find(pinKey(grounds[0].id,"0")),roots=[...new Set(active.flatMap(c=>Array.from({length:pinCount(c)},(_,i)=>uf.find(pinKey(c.id,String(i))))))].filter(r=>r!==ground);
+ const sources=active.filter(c=>String(c.type).toLowerCase()==="source"),resistors=active.filter(c=>String(c.type).toLowerCase()==="resistor"),capacitors=active.filter(c=>String(c.type).toLowerCase()==="capacitor"),switches=active.filter(c=>String(c.type).toLowerCase()==="switch");
+ const node=(c,p)=>uf.find(pinKey(c.id,String(p))),index=new Map(roots.map((r,i)=>[r,i])),size=roots.length+sources.length;
+ const resistance=new Map(),capacitance=new Map();
+ for(const c of resistors){const value=Number(c.value??220);if(!Number.isFinite(value)||value<=0)throw new CircuitError("Resistor values must be greater than zero ohms.");resistance.set(c.id,value);}
+ for(const c of capacitors){const value=Number(c.value??0.0001);if(!Number.isFinite(value)||value<=0)throw new CircuitError("Capacitance values must be greater than zero farads.");capacitance.set(c.id,value);}
+ const previous=new Map(capacitors.map(c=>[c.id,0])),samples=[];
+ const solveStep=()=>{
+  const A=Array.from({length:size},()=>Array(size).fill(0)),z=Array(size).fill(0);
+  const stamp=(a,b,g)=>{const i=index.get(a),j=index.get(b);if(i!==undefined)A[i][i]+=g;if(j!==undefined)A[j][j]+=g;if(i!==undefined&&j!==undefined){A[i][j]-=g;A[j][i]-=g;}};
+  const inject=(a,b,current)=>{const i=index.get(a),j=index.get(b);if(i!==undefined)z[i]+=current;if(j!==undefined)z[j]-=current;};
+  resistors.forEach(c=>stamp(node(c,0),node(c,1),1/resistance.get(c.id)));
+  switches.filter(c=>c.closed).forEach(c=>stamp(node(c,0),node(c,1),1e6));
+  capacitors.forEach(c=>{const g=capacitance.get(c.id)/dt;stamp(node(c,0),node(c,1),g);inject(node(c,0),node(c,1),g*previous.get(c.id));});
+  sources.forEach((c,k)=>{const a=index.get(node(c,0)),b=index.get(node(c,1)),branch=roots.length+k,v=Number(c.value??5);if(!Number.isFinite(v))throw new CircuitError("Voltage source must have a numeric voltage.");if(a!==undefined){A[a][branch]+=1;A[branch][a]+=1;}if(b!==undefined){A[b][branch]-=1;A[branch][b]-=1;}z[branch]=v;});
+  return solveLinear(A,z);
+ };
+ const pinVoltages=x=>{const out={};active.forEach(c=>{for(let p=0;p<pinCount(c);p++){const root=node(c,p);out[pinKey(c.id,String(p))]=root===ground?0:(x[index.get(root)]??0);}});return out;};
+ for(let step=1;step<=steps;step++){
+  const x=solveStep(),pins=pinVoltages(x),time=Math.min(step*dt,total),branchCurrents=[];
+  resistors.forEach(c=>{const v=(pins[pinKey(c.id,"0")]??0)-(pins[pinKey(c.id,"1")]??0);branchCurrents.push({componentId:c.id,type:"resistor",current:v/resistance.get(c.id),voltage:v});});
+  capacitors.forEach(c=>{const v=(pins[pinKey(c.id,"0")]??0)-(pins[pinKey(c.id,"1")]??0),current=capacitance.get(c.id)*(v-previous.get(c.id))/dt;branchCurrents.push({componentId:c.id,type:"capacitor",current,voltage:v});previous.set(c.id,v);});
+  sources.forEach((c,k)=>branchCurrents.push({componentId:c.id,type:"source",current:x[roots.length+k],voltage:Number(c.value??5)}));
+  switches.forEach(c=>{const v=(pins[pinKey(c.id,"0")]??0)-(pins[pinKey(c.id,"1")]??0);branchCurrents.push({componentId:c.id,type:"switch",current:c.closed?v*1e6:0,voltage:v,open:!c.closed});});
+  samples.push({time,nodes:pins,branches:branchCurrents});
+ }
+ return {samples,timeStep:dt,duration:total,steps:samples.length,message:"Transient analysis solved with backward Euler."};
+}
