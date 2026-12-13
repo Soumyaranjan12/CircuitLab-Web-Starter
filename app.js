@@ -27,13 +27,7 @@ function saveDB(snapshot,savedAt){openWorkspaceDB().then(db=>{const tx=db.transa
 function save(){try{const stamp=Date.now();localStorage.setItem(key,JSON.stringify(state));localStorage.setItem(key+".savedAt",String(stamp));saveDB(clone(state),stamp);if(activeProjectId){const projects=JSON.parse(localStorage.getItem("circuitlab.projects")||"[]"),project=projects.find(p=>p.id===activeProjectId);if(project){project.workspace=clone(state);project.updated=new Date(stamp).toISOString();localStorage.setItem("circuitlab.projects",JSON.stringify(projects));window.dispatchEvent(new Event("circuitlab:projects-updated"));}}const a=$("#clAutosave");if(a)a.textContent="● Saved locally";}catch(e){const a=$("#clAutosave");if(a)a.textContent="Storage unavailable";}}
 async function hydrateWorkspace(){try{const db=await openWorkspaceDB(),record=await new Promise((resolve,reject)=>{const req=db.transaction("workspace","readonly").objectStore("workspace").get("current");req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});db.close();const localStamp=Number(localStorage.getItem(key+".savedAt")||0);if(record?.state&&record.savedAt>localStamp){state=record.state;localStorage.setItem(key,JSON.stringify(state));localStorage.setItem(key+".savedAt",String(record.savedAt));$("#codeEditor").value=state.code??"";}}catch(e){}render();}
 function mark(){history.push(clone(state));if(history.length>80)history.shift();future=[];}
-function undo(){if(!history.length)return;future.push(clone(state));state=history.pop();selected=null;results=null;window.CircuitLabWorkspace={
- getState:()=>clone(state),
- getActiveProjectId:()=>activeProjectId,
- setActiveProject(id){activeProjectId=id||null;if(activeProjectId)localStorage.setItem("circuitlab.activeProjectId",activeProjectId);else localStorage.removeItem("circuitlab.activeProjectId");},
- loadProject(workspace,id){mark();activeProjectId=id||null;if(activeProjectId)localStorage.setItem("circuitlab.activeProjectId",activeProjectId);else localStorage.removeItem("circuitlab.activeProjectId");state={nodes:Array.isArray(workspace?.nodes)?workspace.nodes:[],wires:Array.isArray(workspace?.wires)?workspace.wires:[],code:String(workspace?.code??"")};selected=null;selectedWire=null;pending=null;results=null;$("#codeEditor").value=state.code;save();render();}
-};
-render();hydrateWorkspace().then(()=>save());}
+function undo(){if(!history.length)return;future.push(clone(state));state=history.pop();selected=null;selectedWire=null;results=null;save();render();}
 function redo(){if(!future.length)return;history.push(clone(state));state=future.pop();selected=null;results=null;save();render();}
 function add(name){mark();const d=def(name),n={id:crypto.randomUUID(),name:name,type:d.type,pins:d.pins.slice(),value:d.value,x:25+Math.random()*35,y:18+Math.random()*55,closed:false};state.nodes.push(n);selected=n.id;results=null;save();render();note(name+" added.");}
 function pinOffset(n,i){const count=def(n.name).pins.length;if(count===1)return{x:75,y:n.name==="Ground"?0:90};if(n.name==="Ultrasonic HC-SR04"||n.name==="OLED display")return{x:45+i*20,y:90};if(n.name==="Servo motor")return{x:60+i*15,y:90};if(count===2)return{x:i===0?0:150,y:45};const side=i%2===0?0:150,row=Math.floor(i/2);return{x:side,y:13+row*20};}
@@ -141,4 +135,10 @@ $("#clSerialConnect").onclick=connectSerial;$("#clSerialDisconnect").onclick=dis
 
 $("#codeEditor").value=state.code||$("#codeEditor").value;$("#codeEditor").addEventListener("input",()=>{state.code=$("#codeEditor").value;save();});
 document.addEventListener("keydown",e=>{if((e.key==="Delete"||e.key==="Backspace")&&!["INPUT","TEXTAREA"].includes(document.activeElement?.tagName)){if(selectedWire){mark();state.wires=state.wires.filter(w=>w.id!==selectedWire);selectedWire=null;results=null;save();render();}else if(selected){mark();state.wires=state.wires.filter(w=>w.from.componentId!==selected&&w.to.componentId!==selected);state.nodes=state.nodes.filter(n=>n.id!==selected);selected=null;results=null;save();render();}return;}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();e.shiftKey?redo():undo();}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="y"){e.preventDefault();redo();}});
-render();hydrateWorkspace();
+window.CircuitLabWorkspace={
+ getState:()=>clone(state),
+ getActiveProjectId:()=>activeProjectId,
+ setActiveProject(id){activeProjectId=id||null;if(activeProjectId)localStorage.setItem("circuitlab.activeProjectId",activeProjectId);else localStorage.removeItem("circuitlab.activeProjectId");},
+ loadProject(workspace,id){mark();activeProjectId=id||null;if(activeProjectId)localStorage.setItem("circuitlab.activeProjectId",activeProjectId);else localStorage.removeItem("circuitlab.activeProjectId");state={nodes:Array.isArray(workspace?.nodes)?workspace.nodes:[],wires:Array.isArray(workspace?.wires)?workspace.wires:[],code:String(workspace?.code??"")};selected=null;selectedWire=null;pending=null;results=null;$("#codeEditor").value=state.code;save();render();}
+};
+render();hydrateWorkspace().then(()=>save());
