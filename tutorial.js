@@ -3,7 +3,7 @@ const host=document.querySelector("#learnContent");
 if(host){
  const KEY="circuitlab.tutorialProgress.v1";
  const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"{}")}catch{return{}}};
- let progress=read(),active=-1,step=0,checked=false,feedback="";
+ let progress=read(),active=-1,step=0,quizPassed=false,feedback="";
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const norm=v=>String(v??"").toLowerCase().replace(/[ΩΩ]/g,"ohm").replace(/[^a-z0-9.]/g,"");
  const accepted=l=>{const a=String(l.answer||"").split("(")[0].trim();return [a,l.answer].map(norm).filter(Boolean)};
@@ -24,7 +24,7 @@ if(host){
   host.querySelectorAll("[data-start]").forEach(b=>b.addEventListener("click",()=>open(Number(b.dataset.start),0)));
  }
  function open(i,s){
-  active=i;step=s;checked=false;feedback="";renderLesson();
+  active=i;step=s;quizPassed=!!progress[i]?.quizPassed;feedback="";renderLesson();
  }
  function renderLesson(){
   const l=lessons[active],items=stepsFor(l),current=items[step],done=progress[active]?.steps||[];
@@ -36,7 +36,7 @@ if(host){
     <div class="tut-step-content"><div class="tut-step-kind">${current.kind==="example"?"FOLLOW ALONG":current.kind==="practice"?"YOUR TURN":current.kind==="orientation"?"LEARNING OBJECTIVE":"LEARN THE CONCEPT"}</div><h3>${esc(current.title)}</h3><p>${esc(current.body)}</p>
     ${current.kind==="example"?`<div class="tut-example"><b>WORKED EXAMPLE</b><p>${esc(current.body)}</p><button class="secondary" id="tutExplain">Show why this works</button><div class="tut-explain" id="tutExplainBody" hidden>${esc(l.why)}</div></div>`:""}
     ${final?`<div class="tut-check"><label for="tutAnswer">Write your answer</label><p>${esc(l.quiz)}</p><input id="tutAnswer" placeholder="Type your answer…" autocomplete="off"><div class="tut-actions"><button class="primary" id="tutCheck">Check answer</button><button class="secondary" id="tutHint">Reveal solution</button></div><div class="tut-feedback" id="tutFeedback" aria-live="polite">${esc(feedback)}</div></div>`: ""}
-    </div><div class="tut-step-footer"><button class="secondary" id="tutPrev" ${step===0?"disabled":""}>← Previous</button><div><span>${done.includes(step)?"Step completed":"Work through this step before continuing"}</span><button class="primary" id="tutNext">${final?(isDone(active)?"Back to lessons":"Finish lesson"):"I understand · Next →"}</button></div></div>
+    </div><div class="tut-step-footer"><button class="secondary" id="tutPrev" ${step===0?"disabled":""}>← Previous</button><div><span>${done.includes(step)?"Step completed":"Work through this step before continuing"}</span><button class="primary" id="tutNext" ${final&&!isDone(active)&&!quizPassed?"disabled":""}>${final?(isDone(active)?"Back to lessons":"Finish lesson"):"I understand · Next →"}</button></div></div>
    </section></div>`;
   host.querySelector("#tutBackToPath").onclick=frame;
   host.querySelectorAll("[data-step]").forEach(b=>b.onclick=()=>open(active,Number(b.dataset.step)));
@@ -49,7 +49,7 @@ if(host){
   host.querySelector("#tutCheck")?.addEventListener("click",()=>{
    const val=norm(host.querySelector("#tutAnswer").value),ok=accepted(l).some(a=>val===a)|| (val&&norm(l.answer).includes(val)&&val.length>2);
    const box=host.querySelector("#tutFeedback");box.className="tut-feedback "+(ok?"good":"try");box.textContent=ok?"That matches the expected answer. "+l.why:"Not quite. Revisit the worked example and check the units or key relationship, then try again.";
-   if(ok){const list=progress[active]?.steps||[];if(!list.includes(step))list.push(step);progress[active]={...(progress[active]||{}),steps:list};save();}
+   if(ok){quizPassed=true;const list=progress[active]?.steps||[];if(!list.includes(step))list.push(step);progress[active]={...(progress[active]||{}),steps:list,quizPassed:true};save();host.querySelector("#tutNext").disabled=false;}
   });
   host.querySelector("#tutHint")?.addEventListener("click",()=>{const box=host.querySelector("#tutFeedback");box.className="tut-feedback";box.textContent="Solution: "+l.answer+". "+l.why;});
   host.querySelector("#tutAnswer")?.addEventListener("keydown",e=>{if(e.key==="Enter")host.querySelector("#tutCheck").click();});
