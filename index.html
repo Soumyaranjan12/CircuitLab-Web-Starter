@@ -44,4 +44,4 @@ $('#palette').onclick=e=>{const b=e.target.closest('[data-part]');if(!b)return;$
 $('#clearBoard').onclick=()=>{$$('.placed').forEach(x=>x.remove());$('#boardHint').style.display='grid'};
 $('#downloadCode').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('#codeEditor').value],{type:'text/plain'}));a.download='circuitlab-sketch.ino';a.click();URL.revokeObjectURL(a.href)};
 renderProjects();
-</script><script src="./app.js"></script></body></html>
+</script><script type="module" src="./app.js"></script></body></html>
