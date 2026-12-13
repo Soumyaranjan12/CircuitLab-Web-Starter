@@ -80,7 +80,7 @@ const style=document.createElement("style");style.textContent='.cl-toolbar{displ
 $("#palette").innerHTML=catalog.map(d=>'<button class="part cl-library-part" data-part="'+esc(d.name)+'"><span class="cl-part-preview">'+componentArt(d)+'</span><span class="cl-part-copy"><b>'+esc(d.name)+'</b><small>'+esc(d.group)+'</small></span><span class="tag">＋</span></button>').join("");
 $("#palette").onclick=null;$("#palette").addEventListener("click",e=>{const b=e.target.closest("[data-part]");if(b)add(b.dataset.part);});
 $("#clSimulate").onclick=simulate;$("#clExport").onclick=exportProject;$("#clImport").onclick=()=>$("#clFile").click();$("#clFile").onchange=async e=>{try{if(e.target.files[0]){await importProject(e.target.files[0]);note("Project imported.");}}catch(err){note("Import failed: "+err.message);}e.target.value="";};
-$("#clUndo").onclick=undo;$("#clRedo").onclick=redo;$("#clearBoard").onclick=()=>{if(!state.nodes.length)return;mark();state=initial();selected=null;results=null;save();render();note("Canvas cleared.");};
+$("#clUndo").onclick=undo;$("#clRedo").onclick=redo;$("#clearBoard").onclick=()=>{if(!state.nodes.length&&!state.wires.length)return;mark();state={nodes:[],wires:[],code:state.code};selected=null;selectedWire=null;pending=null;results=null;save();render();note("Canvas cleared.");};
 
 // Firmware templates and optional browser-native serial connectivity.
 const firmwareTemplates={
