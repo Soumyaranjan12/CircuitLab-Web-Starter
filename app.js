@@ -135,4 +135,4 @@ $("#clSerialConnect").onclick=connectSerial;$("#clSerialDisconnect").onclick=dis
 
 $("#codeEditor").value=state.code||$("#codeEditor").value;$("#codeEditor").addEventListener("input",()=>{state.code=$("#codeEditor").value;save();});
 document.addEventListener("keydown",e=>{if((e.key==="Delete"||e.key==="Backspace")&&!["INPUT","TEXTAREA"].includes(document.activeElement?.tagName)){if(selectedWire){mark();state.wires=state.wires.filter(w=>w.id!==selectedWire);selectedWire=null;results=null;save();render();}else if(selected){mark();state.wires=state.wires.filter(w=>w.from.componentId!==selected&&w.to.componentId!==selected);state.nodes=state.nodes.filter(n=>n.id!==selected);selected=null;results=null;save();render();}return;}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();e.shiftKey?redo():undo();}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="y"){e.preventDefault();redo();}});
-save();render();
+render();hydrateWorkspace();
