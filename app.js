@@ -7,11 +7,11 @@ const catalog=[
 {name:"Switch",type:"switch",pins:["A","B"],value:"",group:"Input",desc:"Ideal open or closed switch."},
 {name:"Capacitor",type:"capacitor",pins:["A","B"],value:0.0001,group:"Passive",desc:"Open circuit in DC steady-state analysis."},
 {name:"LED",type:"led",pins:["A","K"],value:"",group:"Output",desc:"Reference symbol; nonlinear LED model not yet supported."},
-{name:"Arduino Uno",type:"board",pins:["5V","GND"],value:"",group:"Boards",desc:"ATmega328P board reference."},
-{name:"ESP32 DevKit",type:"board",pins:["3V3","GND"],value:"",group:"Boards",desc:"Wi-Fi and Bluetooth MCU reference."},
+{name:"Arduino Uno",type:"board",pins:["5V","GND","D2","D3","D4","D5","A0","A1"],value:"",group:"Boards",desc:"ATmega328P board reference."},
+{name:"ESP32 DevKit",type:"board",pins:["3V3","GND","D21","D22","D23","D19","D18","D5"],value:"",group:"Boards",desc:"Wi-Fi and Bluetooth MCU reference."},
 {name:"Push button",type:"switch",pins:["A","B"],value:"",group:"Input",desc:"Momentary switch represented as an ideal switch."},
 {name:"Potentiometer",type:"resistor",pins:["A","B"],value:10000,group:"Input",desc:"Simplified as a variable resistor."},
-{name:"Ultrasonic HC-SR04",type:"sensor",pins:["VCC","GND"],value:"",group:"Sensors",desc:"Distance sensor reference."},
+{name:"Ultrasonic HC-SR04",type:"sensor",pins:["VCC","TRIG","ECHO","GND"],value:"",group:"Sensors",desc:"Distance sensor reference."},
 {name:"Servo motor",type:"actuator",pins:["SIG","VCC","GND"],value:"",group:"Actuators",desc:"Servo reference; not electrically simulated."},
 {name:"OLED display",type:"display",pins:["VCC","GND","SDA","SCL"],value:"",group:"Displays",desc:"I2C display reference."},
 {name:"Buzzer",type:"output",pins:["+","-"],value:"",group:"Outputs",desc:"Buzzer reference."}
@@ -30,7 +30,7 @@ function mark(){history.push(clone(state));if(history.length>80)history.shift();
 function undo(){if(!history.length)return;future.push(clone(state));state=history.pop();selected=null;results=null;render();hydrateWorkspace();}
 function redo(){if(!future.length)return;history.push(clone(state));state=future.pop();selected=null;results=null;save();render();}
 function add(name){mark();const d=def(name),n={id:crypto.randomUUID(),name:name,type:d.type,pins:d.pins.slice(),value:d.value,x:25+Math.random()*35,y:18+Math.random()*55,closed:false};state.nodes.push(n);selected=n.id;results=null;save();render();note(name+" added.");}
-function pinOffset(n,i){const count=def(n.name).pins.length;if(count===1)return{x:75,y:n.name==="Ground"?0:90};if(n.name==="Ultrasonic HC-SR04"||n.name==="OLED display")return{x:45+i*20,y:90};if(n.name==="Servo motor")return{x:60+i*15,y:90};if(count===2)return{x:i===0?0:150,y:45};const side=i%2===0?0:150,row=Math.floor(i/2);return{x:side,y:17+row*22};}
+function pinOffset(n,i){const count=def(n.name).pins.length;if(count===1)return{x:75,y:n.name==="Ground"?0:90};if(n.name==="Ultrasonic HC-SR04"||n.name==="OLED display")return{x:45+i*20,y:90};if(n.name==="Servo motor")return{x:60+i*15,y:90};if(count===2)return{x:i===0?0:150,y:45};const side=i%2===0?0:150,row=Math.floor(i/2);return{x:side,y:13+row*20};}
 function pinPoint(n,i,rect){const o=pinOffset(n,i);return{x:rect.width*n.x/100+o.x,y:rect.height*n.y/100+o.y};}
 function componentArt(n){
  const name=n.name,ink="#e7edf8",accent="#fa526b",green="#254c43";
