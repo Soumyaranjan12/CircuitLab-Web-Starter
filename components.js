@@ -8,8 +8,8 @@ const rows=[
 ["Power Rail +5V","Power","source","+5V","GND",5,"Regulated 5 V rail reference."],
 ["Power Rail +3.3V","Power","source","+3V3","GND",3.3,"Regulated 3.3 V rail reference."],
 ["Resistor","Passive","resistor","A","B",1000,"Limits current and creates voltage drops. Ohm’s law: V = I × R."],
-["Potentiometer","Passive","resistor","A","W","B","", "Three-terminal adjustable resistor; outer pins form the track and W is the wiper."],
-["Trimmer Potentiometer","Passive","resistor","A","W","B","", "Small adjustable potentiometer used for calibration."],
+["Potentiometer","Passive","potentiometer","A","W","B","", "Three-terminal adjustable resistor; outer pins form the track and W is the wiper."],
+["Trimmer Potentiometer","Passive","potentiometer","A","W","B","", "Small adjustable potentiometer used for calibration."],
 ["Capacitor","Passive","capacitor","+","−",0.0001,"Stores charge in an electric field. Check capacitance, voltage rating and polarity."],
 ["Ceramic Capacitor","Passive","capacitor","A","B",0.0000001,"Non-polarized capacitor commonly used for high-frequency decoupling."],
 ["Electrolytic Capacitor","Passive","capacitor","+","−",0.00001,"Polarized capacitor for bulk energy storage. Observe polarity."],
@@ -113,7 +113,7 @@ const rows=[
 ["Push-Pull Solenoid","Actuators","actuator","+","−","Electromagnetic linear actuator; drive through a transistor and flyback protection."],
 ["Piezo Disc","Outputs","output","+","−","Piezoelectric sounder or vibration element; drive requirements depend on the element."]
 ];
-export const catalog=rows.map(r=>{const [name,group,type,...rest]=r;const desc=String(rest.at(-1)||"Electronic component reference.");const pins=rest.slice(0,-1).filter(x=>typeof x==="string"&&x!=="");const value=(type==="source"?(name==="9V Battery"?9:name==="Coin Cell CR2032"?3:name==="Battery Cell"?1.5:name==="Power Rail +3.3V"?3.3:5):type==="resistor"?1000:type==="capacitor"?0.0001:"");return {name,group,type,pins,value,desc};});
+export const catalog=rows.map(r=>{const [name,group,type,...rest]=r;const desc=String(rest.at(-1)||"Electronic component reference.");const pins=rest.slice(0,-1).filter(x=>typeof x==="string"&&x!=="");const value=(type==="source"?(name==="9V Battery"?9:name==="Coin Cell CR2032"?3:name==="Battery Cell"?1.5:name==="Power Rail +3.3V"?3.3:5):type==="resistor"?1000:type==="potentiometer"?10000:type==="capacitor"?0.0001:"");return {name,group,type,pins,value,desc};});
 export const groups=[...new Set(catalog.map(x=>x.group))];
 export const lessons=[
 {title:"Voltage, current & resistance",level:"Beginner",time:"12 min",summary:"Build an intuition for electrical pressure, flow and opposition.",body:["Voltage is the potential difference between two points, measured in volts (V). It is the energy available per unit charge.","Current is the rate of charge flow, measured in amperes (A). Conventional current is treated as flowing from higher to lower potential through a passive load.","Resistance describes how strongly a material opposes current, measured in ohms (Ω). For an ohmic resistor, V = I × R."],example:"A 5 V supply across a 1 kΩ resistor produces I = V/R = 5/1000 = 0.005 A = 5 mA.",quiz:"What current flows through 2 kΩ connected across 10 V?",answer:"5 mA",why:"I = V/R = 10 V / 2000 Ω = 0.005 A."},
