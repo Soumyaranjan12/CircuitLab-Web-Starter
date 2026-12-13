@@ -1,6 +1,6 @@
 const rows=[
 ["DC Voltage Source","Power","source","+", "-",5,"Provides a fixed DC voltage. Observe polarity and never short the terminals."],
-["AC Voltage Source","Power","source","~","COM",5,"Alternating voltage source; AC waveform behavior is not yet simulated."],
+["AC Voltage Source","Power","acsource","~","COM",5,"Alternating voltage source; AC waveform behavior is not yet simulated."],
 ["Battery Cell","Power","source","+","−",1.5,"A single electrochemical cell. Typical alkaline cell nominal voltage is 1.5 V."],
 ["9V Battery","Power","source","+","−",9,"Portable DC supply. Use a regulated supply for sensitive electronics."],
 ["Coin Cell CR2032","Power","source","+","−",3,"3 V lithium coin cell for low-current circuits."],
@@ -81,7 +81,7 @@ const rows=[
 ["Fuse Holder","Protection","fuse","IN","OUT","", "Mechanical fuse holder for replaceable overcurrent protection."],
 ["Heat Sink","Thermal","thermal","", "Passive heat spreader for power semiconductors and regulators."]
 ];
-export const catalog=rows.map(r=>{const [name,group,type,...rest]=r;const pins=rest.slice(0,rest.indexOf("")<0?rest.length:rest.indexOf(""));const value=(type==="source"?(name==="9V Battery"?9:name==="Coin Cell CR2032"?3:name==="Battery Cell"?1.5:5):type==="resistor"?1000:type==="capacitor"?0.0001:"");const desc=rest.slice(pins.length+1).join("")||"Electronic component reference.";return {name,group,type,pins,value,desc};});
+export const catalog=rows.map(r=>{const [name,group,type,...rest]=r;const desc=String(rest.at(-1)||"Electronic component reference.");const pins=rest.slice(0,-1).filter(x=>typeof x==="string"&&x!=="");const value=(type==="source"?(name==="9V Battery"?9:name==="Coin Cell CR2032"?3:name==="Battery Cell"?1.5:name==="Power Rail +3.3V"?3.3:5):type==="resistor"?1000:type==="capacitor"?0.0001:"");return {name,group,type,pins,value,desc};});
 export const groups=[...new Set(catalog.map(x=>x.group))];
 export const lessons=[
 {title:"Voltage, current & resistance",level:"Beginner",time:"12 min",summary:"Build an intuition for electrical pressure, flow and opposition.",body:["Voltage is the potential difference between two points, measured in volts (V). It is the energy available per unit charge.","Current is the rate of charge flow, measured in amperes (A). Conventional current is treated as flowing from higher to lower potential through a passive load.","Resistance describes how strongly a material opposes current, measured in ohms (Ω). For an ohmic resistor, V = I × R."],example:"A 5 V supply across a 1 kΩ resistor produces I = V/R = 5/1000 = 0.005 A = 5 mA.",quiz:"What current flows through 2 kΩ connected across 10 V?",answer:"5 mA",why:"I = V/R = 10 V / 2000 Ω = 0.005 A."},
